@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=mdv
+GenericName=Markdown Viewer
+Comment=Fast markdown viewer with mermaid, math and base16 themes
+Exec=mdv %f
+Icon=text-markdown
+Terminal=false
+Categories=Utility;Viewer;TextTools;
+MimeType=text/markdown;text/x-markdown;

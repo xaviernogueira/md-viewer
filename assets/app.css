@@ -1,0 +1,92 @@
+/* Every colour comes from base16 vars --b00..--b0F (see tinted-theming styling spec). */
+html { background: var(--b00); color: var(--b05); }
+body {
+  margin: 0 auto; padding: 2.5rem 2rem 40vh; max-width: 52rem;
+  font: 16px/1.65 "Inter", "Cantarell", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--b02); }
+h1, h2, h3, h4, h5, h6 { color: var(--b0D); line-height: 1.25; margin: 1.6em 0 .6em; font-weight: 650; }
+h1 { font-size: 2em; border-bottom: 1px solid var(--b02); padding-bottom: .3em; }
+h2 { font-size: 1.5em; border-bottom: 1px solid var(--b02); padding-bottom: .25em; }
+h3 { font-size: 1.25em; }
+h5, h6 { color: var(--b04); }
+a { color: var(--b0D); text-decoration-color: var(--b03); text-underline-offset: .15em; }
+a:hover { color: var(--b0C); }
+strong { color: var(--b06); } em { color: var(--b0E); }
+mark { background: var(--b0A); color: var(--b00); }
+del { color: var(--b03); }
+hr { border: 0; border-top: 1px solid var(--b02); margin: 2em 0; }
+img { max-width: 100%; }
+blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--b03); color: var(--b04); }
+code, pre, kbd { font: .88em/1.5 "JetBrains Mono", "Fira Code", "Source Code Pro", monospace; }
+:not(pre) > code { background: var(--b01); color: var(--b0B); padding: .15em .35em; border-radius: 4px; }
+kbd { background: var(--b01); border: 1px solid var(--b02); border-bottom-width: 2px; border-radius: 4px; padding: .1em .4em; }
+pre { background: var(--b01); padding: 1em 1.2em; border-radius: 8px; overflow-x: auto; border: 1px solid var(--b02); }
+pre code { font-size: 1em; }
+table { border-collapse: collapse; display: block; overflow-x: auto; margin: 1em 0; }
+th, td { border: 1px solid var(--b02); padding: .4em .8em; }
+th { background: var(--b01); }
+tr:nth-child(2n) td { background: color-mix(in srgb, var(--b01) 50%, transparent); }
+ul.contains-task-list, li:has(> input[type=checkbox]) { list-style: none; }
+li > input[type=checkbox] { margin: 0 .5em 0 -1.4em; accent-color: var(--b0B); }
+li::marker { color: var(--b08); }
+details { border: 1px solid var(--b02); border-radius: 8px; padding: .4em 1em; }
+summary { cursor: pointer; color: var(--b0D); }
+.footnotes { border-top: 1px solid var(--b02); margin-top: 3em; font-size: .9em; color: var(--b04); }
+
+/* GitHub alerts */
+.markdown-alert { border-left: 3px solid var(--c); padding: .2em 1em; margin: 1em 0; background: color-mix(in srgb, var(--c) 8%, transparent); border-radius: 0 6px 6px 0; }
+.markdown-alert-title { color: var(--c); font-weight: 650; margin: .4em 0; }
+.markdown-alert-note { --c: var(--b0D); } .markdown-alert-tip { --c: var(--b0B); }
+.markdown-alert-important { --c: var(--b0E); } .markdown-alert-warning { --c: var(--b0A); }
+.markdown-alert-caution { --c: var(--b08); }
+
+/* mermaid / math */
+pre.mermaid { background: none; border: 0; text-align: center; color: transparent; }
+pre.mermaid[data-processed] { color: inherit; }
+pre.mermaid.error { color: var(--b08); text-align: left; }
+[data-math-style=display] { display: block; text-align: center; overflow-x: auto; background: none; border: 0; }
+math { font-size: 1.1em; }
+
+/* syntect scopes (ClassStyle::Spaced) → base16 roles */
+.syntax-highlighting { color: var(--b05); }
+.comment, .punctuation.definition.comment { color: var(--b03); font-style: italic; }
+.string, .markup.inline.raw { color: var(--b0B); }
+.constant.numeric, .constant.language, .constant.character, .constant.other, .support.constant { color: var(--b09); }
+.keyword, .storage, .keyword.control { color: var(--b0E); }
+.keyword.operator { color: var(--b05); }
+.entity.name.function, .support.function, .meta.function-call { color: var(--b0D); }
+.entity.name.type, .entity.name.class, .support.type, .support.class, .entity.other.inherited-class { color: var(--b0A); }
+.variable, .entity.name.tag, .markup.deleted { color: var(--b08); }
+.variable.parameter { color: var(--b09); }
+.entity.other.attribute-name { color: var(--b09); }
+.string.regexp, .constant.character.escape, .support { color: var(--b0C); }
+.markup.inserted { color: var(--b0B); } .markup.changed { color: var(--b0E); }
+.markup.heading { color: var(--b0D); font-weight: bold; }
+.invalid.deprecated, .meta.embedded { color: var(--b0F); }
+
+/* Outline: rail (collapsed) / tree (hover or pinned) */
+#outline { position: fixed; top: 0; bottom: 0; left: 0; width: 14px; z-index: 10; font-size: 14px; }
+.outline-right #outline { left: auto; right: 0; }
+#outline .rail { position: absolute; inset: 8px 0; }
+#outline .rail i { position: absolute; left: 3px; height: 2px; width: 4px; background: var(--b03); border-radius: 1px; cursor: pointer; }
+.outline-right #outline .rail i { left: auto; right: 3px; }
+#outline .rail i.l1 { width: 9px; background: var(--b04); } #outline .rail i.l2 { width: 7px; }
+#outline .rail i.on { background: var(--b0D); height: 3px; }
+#outline .tree {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 280px; margin: 0; padding: 1rem .5rem; overflow-y: auto;
+  list-style: none; background: var(--b01); border-right: 1px solid var(--b02);
+  transform: translateX(-100%); transition: transform .12s ease-out; box-shadow: 0 0 24px #0004;
+}
+.outline-right #outline .tree { left: auto; right: 0; border: 0; border-left: 1px solid var(--b02); transform: translateX(100%); }
+#outline:hover .tree, .pinned #outline .tree { transform: none; }
+.pinned #outline .tree { box-shadow: none; }
+#outline .tree li { padding: .25em .6em; border-radius: 5px; cursor: pointer; color: var(--b04); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#outline .tree li:hover { background: var(--b02); color: var(--b05); }
+#outline .tree li.on { color: var(--b0D); background: color-mix(in srgb, var(--b0D) 12%, transparent); }
+#outline .tree li.l1 { color: var(--b05); font-weight: 600; }
+#outline .tree li.l2 { padding-left: 1.4em; } #outline .tree li.l3 { padding-left: 2.4em; }
+#outline .tree li.l4, #outline .tree li.l5, #outline .tree li.l6 { padding-left: 3.4em; font-size: .92em; }
+.pinned body { padding-left: calc(280px + 2rem); }
+.pinned.outline-right body { padding-left: 2rem; padding-right: calc(280px + 2rem); }
