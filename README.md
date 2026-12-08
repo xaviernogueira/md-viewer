@@ -48,8 +48,8 @@ top of the Theme menu as a checklist (★ adds/removes the current one); everyth
 ## How it opens fast
 
 `mdv` is a tiny client (360 KB, std only, ~1 ms): it passes the path over a Unix socket to `mdv-server`
-and exits. The server stays resident (autostarted at login by `install.sh`, or started by the first `mdv`)
-and always keeps a **hidden, pre-warmed window** whose WebKit process is running and whose page shell
+and exits. The first `mdv` starts the server; it exits after 10 minutes with no windows open
+(`MDV_IDLE_SECS=N` overrides, 0 = stay resident). While running it keeps a **hidden, pre-warmed window** whose WebKit process is running and whose page shell
 (CSS + JS) is already parsed. Opening a file renders it (~1-5 ms), injects it into that window without a
 navigation, and shows it; a new spare is prepared after first paint.
 
@@ -67,10 +67,10 @@ Other startup details:
 - `WEBKIT_DISABLE_DMABUF_RENDERER=1` is set unless you set it (≈100 ms faster first frames here,
   ~1.8x CPU while scrolling). `WEBKIT_DISABLE_DMABUF_RENDERER=0` opts out.
 
-Cost: the resident server with its spare window uses ~200 MB (PSS); each open window ~140 MB.
-Don't want it? Delete `~/.config/autostart/mdv-server.desktop`; `pkill -x mdv-server` stops it.
+Cost: the server with its spare window uses ~200 MB (PSS) while running; each open window ~140 MB.
+`pkill -x mdv-server` stops it early.
 
 ## Notes
 
-- `q` / Ctrl+W closes a window; the server keeps running.
+- `q` / Ctrl+W closes a window; the server exits 10 minutes after the last one.
 - Bundled: mermaid 12.4.1, KaTeX 0.19.1 (MIT, see `assets/vendor/`).

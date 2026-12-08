@@ -48,6 +48,9 @@ static DMABUF_OVERRIDE: AtomicBool = AtomicBool::new(false);
 const DEBOUNCE: Duration = Duration::from_millis(60);
 /// Pre-warmed hidden window's page: WebKit process up, CSS parsed, same origin as documents.
 const SPARE_URL: &str = "mdv://localhost/_mdv/spare";
+/// With no windows open for this long the server exits; the next `mdv` cold-starts it (~330 ms).
+/// `MDV_IDLE_SECS` overrides it (0 = never exit).
+const IDLE: Duration = Duration::from_secs(10 * 60);
 
 fn main() {
     server()
@@ -172,6 +175,9 @@ fn server() {
         }
     });
 
+    let idle = std::env::var("MDV_IDLE_SECS").ok().and_then(|s| s.parse().ok()).map_or(IDLE, Duration::from_secs);
+    let mut idle_at: Option<Instant> = None;
+    let mut armed: Option<Instant> = None;
     event_loop.run(move |event, target, flow| {
         match event {
             Event::WindowEvent { window_id, event: WindowEvent::CloseRequested, .. } => app.close(window_id),
@@ -193,6 +199,12 @@ fn server() {
             }
             Event::NewEvents(StartCause::ResumeTimeReached { .. }) => {
                 let now = Instant::now();
+                if app.wins.is_empty() && idle_at.is_some_and(|t| t <= now) {
+                    // ponytail: a client connecting in this instant loses its open (retry works); fix with
+                    // a "closing" reply on the socket if that ever bites.
+                    let _ = std::fs::remove_file(&sock);
+                    exit(0)
+                }
                 let due: Vec<WindowId> =
                     app.wins.iter().filter(|(_, w)| w.reload_at.is_some_and(|t| t <= now)).map(|(id, _)| *id).collect();
                 for id in due {
@@ -212,10 +224,18 @@ fn server() {
             Event::UserEvent(Ev::Loaded(id, url)) => app.loaded(target, id, &url),
             _ => {}
         }
-        *flow = match app.wins.values().filter_map(|w| w.reload_at).min() {
-            Some(t) => ControlFlow::WaitUntil(t),
-            None => ControlFlow::Wait,
+        idle_at = match app.wins.is_empty() && !idle.is_zero() {
+            true => idle_at.or(Some(Instant::now() + idle)),
+            false => None,
         };
+        let next = app.wins.values().filter_map(|w| w.reload_at).chain(idle_at).min();
+        // tao's GTK loop never arms a timer for WaitUntil (it blocks in gtk::main_iteration until some event),
+        // so wake it ourselves; a stale timer just causes one spurious wakeup.
+        if let Some(t) = next.filter(|_| next != armed) {
+            gtk::glib::timeout_add_local_once(t.saturating_duration_since(Instant::now()), || ());
+        }
+        armed = next;
+        *flow = next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
     });
 }
 

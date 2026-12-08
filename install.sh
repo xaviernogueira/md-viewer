@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds mdv, installs it to ~/.local/bin, makes it the default markdown opener and starts the
-# resident server at login (that's what makes opening instant).
+# Builds mdv, installs it to ~/.local/bin and makes it the default markdown opener.
+# The server starts on the first open and exits after 10 idle minutes (no autostart).
 set -eu
 cd "$(dirname "$0")"
 cargo build --release
@@ -14,19 +14,9 @@ sed "s|^Exec=mdv|Exec=$bin/mdv|" data/mdv.desktop > "$apps/mdv.desktop"
 update-desktop-database "$apps" 2>/dev/null || true
 xdg-mime default mdv.desktop text/markdown text/x-markdown
 
-autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
-mkdir -p "$autostart"
-cat > "$autostart/mdv-server.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=mdv server
-Comment=Keeps mdv warm so markdown files open instantly
-Exec=$bin/mdv-server
-NoDisplay=true
-X-GNOME-Autostart-enabled=true
-DESKTOP
+# Older installs autostarted the server at login; drop that.
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/mdv-server.desktop"
 
-# Restart the server on the new binary (closes open mdv windows).
+# Stop a running server so the next open uses the new binary (closes open mdv windows).
 pkill -x mdv-server 2>/dev/null || true
-nohup "$bin/mdv-server" >/dev/null 2>&1 &
 echo "installed; default for text/markdown: $(xdg-mime query default text/markdown)"
