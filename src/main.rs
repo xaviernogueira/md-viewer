@@ -94,6 +94,8 @@ struct App {
     favs: Vec<String>,
     watcher: notify::RecommendedWatcher,
     watched: HashSet<PathBuf>,
+    /// Debounced theme-folder rescan (copying a scheme collection is a burst of events).
+    rescan_at: Option<Instant>,
 }
 
 fn server() {
@@ -157,6 +159,7 @@ fn server() {
         },
         watcher,
         watched: HashSet::new(),
+        rescan_at: None,
     };
     // Cold start by a client: it's already connected (GTK init took ~100 ms), so its document becomes the first
     // window directly instead of a spare that would have to navigate away. Autostart: just warm a spare.
@@ -191,6 +194,10 @@ fn server() {
                 }
             }
             Event::UserEvent(Ev::Changed(paths)) => {
+                let tdir = theme::config_dir().join("themes");
+                if !app.themes.is_empty() && paths.iter().any(|p| p.starts_with(&tdir)) {
+                    app.rescan_at = Some(Instant::now() + Duration::from_millis(300));
+                }
                 for w in app.wins.values_mut() {
                     if w.doc.as_ref().is_some_and(|d| paths.contains(d)) {
                         w.reload_at = Some(Instant::now() + DEBOUNCE);
@@ -204,6 +211,10 @@ fn server() {
                     // a "closing" reply on the socket if that ever bites.
                     let _ = std::fs::remove_file(&sock);
                     exit(0)
+                }
+                if app.rescan_at.is_some_and(|t| t <= now) {
+                    app.rescan_at = None;
+                    app.rescan();
                 }
                 let due: Vec<WindowId> =
                     app.wins.iter().filter(|(_, w)| w.reload_at.is_some_and(|t| t <= now)).map(|(id, _)| *id).collect();
@@ -228,7 +239,7 @@ fn server() {
             true => idle_at.or(Some(Instant::now() + idle)),
             false => None,
         };
-        let next = app.wins.values().filter_map(|w| w.reload_at).chain(idle_at).min();
+        let next = app.wins.values().filter_map(|w| w.reload_at).chain(idle_at).chain(app.rescan_at).min();
         // tao's GTK loop never arms a timer for WaitUntil (it blocks in gtk::main_iteration until some event),
         // so wake it ourselves; a stale timer just causes one spurious wakeup.
         if let Some(t) = next.filter(|_| next != armed) {
@@ -347,6 +358,12 @@ impl App {
         }
         if self.themes.is_empty() {
             self.rescan();
+            // Pick up themes added while running (copied in, git pull in a schemes checkout).
+            // ponytail: a document open directly in the themes folder makes rewatch unwatch it; reopen fixes.
+            use notify::Watcher;
+            let tdir = theme::config_dir().join("themes");
+            let _ = std::fs::create_dir_all(&tdir);
+            let _ = self.watcher.watch(&tdir, notify::RecursiveMode::Recursive);
         }
         if self.spare.is_none() {
             self.spare = Some(self.new_win(target, SPARE_URL));
